@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Harbor Merge — Unlimited Energy</title>
+<style>
+  :root{
+    --bg1:#7ed7e6; --bg2:#0fb0c4; --bg3:#f7e2b0; --panel:#0a7a8c; --panel2:#0f92a6;
+    --cell:#fff6e2; --cell-empty:#ffedc9; --ink:#0a5563; --gold:#ffc247;
+    --accent:#ff7a6b; --good:#5ed6a0; --line:#0a5563;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none;}
+  html,body{margin:0; height:100%;}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:linear-gradient(180deg,var(--bg1) 0%,var(--bg2) 55%,var(--bg3) 100%);
+    color:#fff; overflow:hidden; touch-action:none;
+    display:flex; flex-direction:column; align-items:center;
+  }
+  header{
+    width:100%; max-width:560px; padding:10px 14px 6px; display:flex;
+    align-items:center; gap:10px; justify-content:space-between;
+  }
+  .title{font-weight:800; font-size:18px; letter-spacing:.3px;}
+  .title small{display:block; font-weight:600; font-size:10px; opacity:.7; letter-spacing:1px;}
+  .stats{display:flex; gap:8px;}
+  .stat{
+    background:rgba(0,0,0,.28); border-radius:14px; padding:6px 11px;
+    font-weight:800; font-size:15px; display:flex; align-items:center; gap:5px;
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);
+  }
+  .wrap{width:100%; max-width:560px; padding:0 12px 12px; flex:1; display:flex; flex-direction:column; min-height:0;}
+
+  /* Orders */
+  .orders{display:flex; gap:8px; overflow-x:auto; padding:6px 2px 10px; scrollbar-width:none;}
+  .orders::-webkit-scrollbar{display:none;}
+  .order{
+    flex:0 0 auto; background:var(--panel2); border-radius:16px; padding:9px 10px;
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.07), 0 6px 14px rgba(0,0,0,.25);
+    min-width:118px; position:relative;
+  }
+  .order .who{font-size:10px; opacity:.75; font-weight:700; margin-bottom:5px; white-space:nowrap;}
+  .order .items{display:flex; gap:5px; flex-wrap:wrap;}
+  .order .req{
+    width:38px; height:38px; border-radius:10px; background:var(--cell);
+    display:flex; align-items:center; justify-content:center; font-size:22px; position:relative;
+  }
+  .order .req.have{outline:2px solid var(--good); outline-offset:-2px;}
+  .order .req .mini{position:absolute; bottom:-2px; right:0; font-size:8px; background:var(--ink);
+    color:#fff; border-radius:6px; padding:0 3px; font-weight:800;}
+  .order .reward{margin-top:7px; font-size:12px; font-weight:800; color:var(--gold); display:flex; align-items:center; gap:4px;}
+  .order .deliver{
+    margin-top:6px; width:100%; border:0; border-radius:10px; padding:6px; font-weight:800;
+    font-size:12px; cursor:pointer; background:#2b4d63; color:#8fb6c9;
+  }
+  .order .deliver.ready{background:var(--good); color:#08351f; box-shadow:0 3px 0 #4bbd82;}
+
+  /* Board */
+  .board-shell{
+    flex:1; min-height:0; display:flex; flex-direction:column; justify-content:center;
+  }
+  .board{
+    display:grid; gap:6px; background:var(--panel); padding:10px; border-radius:18px;
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.06), 0 12px 30px rgba(0,0,0,.35);
+    touch-action:none; position:relative;
+  }
+  .cell{
+    aspect-ratio:1/1; background:var(--cell-empty); border-radius:12px; position:relative;
+    display:flex; align-items:center; justify-content:center;
+    box-shadow:inset 0 2px 4px rgba(0,0,0,.12);
+  }
+  .cell.drop{outline:3px dashed var(--gold); outline-offset:-3px;}
+  .cell.merge-ok{outline:3px solid var(--good); outline-offset:-3px;}
+  .tile{
+    position:absolute; inset:4px; border-radius:11px; background:var(--cell);
+    display:flex; align-items:center; justify-content:center; font-size:8vw;
+    box-shadow:0 3px 6px rgba(0,0,0,.25), inset 0 0 0 1px rgba(0,0,0,.05);
+    cursor:grab; color:var(--ink); transition:transform .08s;
+  }
+  .tile.gen{background:linear-gradient(160deg,#fff2cf,#ffd98a); box-shadow:0 3px 8px rgba(0,0,0,.3), inset 0 0 0 2px var(--gold);}
+  .tile.dragging{opacity:.35;}
+  .tile.pop{animation:pop .28s ease;}
+  .tile .lvl{position:absolute; top:2px; left:5px; font-size:9px; font-weight:800; opacity:.5;}
+  .tile .max{position:absolute; bottom:2px; right:5px; font-size:8px; font-weight:800; color:var(--accent);}
+  @keyframes pop{0%{transform:scale(.4)} 60%{transform:scale(1.18)} 100%{transform:scale(1)}}
+  @media(min-width:520px){ .tile{font-size:40px;} }
+
+  #drag-ghost{position:fixed; z-index:50; pointer-events:none; width:56px; height:56px; border-radius:12px;
+    background:var(--cell); display:none; align-items:center; justify-content:center; font-size:34px; color:var(--ink);
+    box-shadow:0 8px 18px rgba(0,0,0,.4); transform:translate(-50%,-50%) scale(1.1); left:0; top:0;}
+
+  .footer{display:flex; gap:8px; margin-top:10px;}
+  .footer button{
+    flex:1; border:0; border-radius:14px; padding:11px; font-weight:800; font-size:13px; cursor:pointer;
+    background:rgba(0,0,0,.25); color:#cfe4ec; box-shadow:inset 0 0 0 1px rgba(255,255,255,.06);
+  }
+  .hint{text-align:center; font-size:11px; opacity:.65; margin-top:8px; height:14px;}
+
+  .toast{position:fixed; left:50%; bottom:22px; transform:translateX(-50%); background:var(--ink);
+    color:#fff; padding:9px 16px; border-radius:20px; font-weight:700; font-size:13px; opacity:0;
+    transition:opacity .25s, transform .25s; pointer-events:none; z-index:60; box-shadow:0 8px 20px rgba(0,0,0,.4);}
+  .toast.show{opacity:1; transform:translateX(-50%) translateY(-6px);}
+
+  .spark{position:fixed; pointer-events:none; font-size:20px; z-index:55; animation:rise .7s ease-out forwards;}
+  @keyframes rise{to{transform:translateY(-46px) scale(1.4); opacity:0;}}
+</style>
+</head>
+<body>
+<header>
+  <div class="title">🏝️ Island Merge <small>UNLIMITED ENERGY</small></div>
+  <div class="stats">
+    <div class="stat">⚡<span style="color:var(--good)">∞</span></div>
+    <div class="stat">🪙<span id="coins">0</span></div>
+    <div class="stat">⭐<span id="level">1</span></div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="orders" id="orders"></div>
+  <div class="board-shell">
+    <div class="board" id="board"></div>
+  </div>
+  <div class="footer">
+    <button id="btn-tidy">✨ Tidy Board</button>
+    <button id="btn-reset">↺ New Game</button>
+  </div>
+  <div class="hint" id="hint">Tap a glowing generator to make items · drag matching items together to merge</div>
+</div>
+
+<div id="drag-ghost"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  // ---- Item chains (each is a "merge line") ----
+  // Generators drop the level-1 item of one or more chains.
+  const CHAINS = {
+    sea:      { name:"Sea Life",  emoji:["🐚","🐌","🦐","🐟","🐠","🐬","🐳"] },
+    fruit:    { name:"Tiki Bar",  emoji:["🥥","🍋","🍊","🍍","🥭","🍹","🏆"] },
+    treasure: { name:"Treasure",  emoji:["🔑","🧭","🗺️","⚓","💰","💎","👑"] },
+    beach:    { name:"Boardwalk", emoji:["🩴","⛱️","🕶️","🏄","🚤","⛵","🛳️"] },
+  };
+  const CHAIN_KEYS = Object.keys(CHAINS);
+
+  const GENERATORS = [
+    { icon:"🌴", chains:["sea","fruit"] },
+    { icon:"🏖️", chains:["treasure","beach"] },
+  ];
+
+  const NAMES = ["Kai","Leilani","Old Salt","Captain Nalu","Mango Mary","Coco","Tiki Tom","Pearl","Finn","Sandy"];
+
+  const COLS = 7, ROWS = 7, CELLS = COLS*ROWS;
+
+  // ---- State ----
+  let state = load() || fresh();
+
+  function fresh(){
+    const cells = new Array(CELLS).fill(null);
+    // place generators in the middle-ish
+    cells[24] = { gen:0 };
+    cells[26] = { gen:1 };
+    // a few starter items
+    cells[10] = { chain:"sea", lvl:0 };
+    cells[11] = { chain:"sea", lvl:0 };
+    cells[38] = { chain:"treasure", lvl:0 };
+    const s = { cells, coins:0, level:1, orders:[] };
+    for(let i=0;i<3;i++) s.orders.push(makeOrder(1));
+    return s;
+  }
+
+  function save(){ try{ localStorage.setItem("islandMerge", JSON.stringify(state)); }catch(e){} }
+  function load(){ try{ const r=localStorage.getItem("islandMerge"); return r?JSON.parse(r):null; }catch(e){ return null; } }
+
+  // ---- Orders ----
+  function makeOrder(diff){
+    const who = NAMES[Math.floor(Math.random()*NAMES.length)];
+    const count = 1 + Math.floor(Math.random()*Math.min(3, 1+diff));
+    const items = [];
+    let reward = 0;
+    for(let i=0;i<count;i++){
+      const chain = CHAIN_KEYS[Math.floor(Math.random()*CHAIN_KEYS.length)];
+      const maxL = CHAINS[chain].emoji.length-1;
+      // requested level scales with game level, capped
+      const lvl = Math.min(maxL, 1 + Math.floor(Math.random()*Math.min(maxL, 1+diff)));
+      items.push({ chain, lvl });
+      reward += (lvl+1)*(lvl+1)*6;
+    }
+    return { who, items, reward };
+  }
+
+  // ---- Rendering ----
+  const boardEl = document.getElementById("board");
+  const ordersEl = document.getElementById("orders");
+  boardEl.style.gridTemplateColumns = `repeat(${COLS}, 1fr)`;
+
+  // size board to fit
+  function sizeBoard(){
+    const wrap = document.querySelector(".wrap");
+    const avail = Math.min(wrap.clientWidth, 536);
+    boardEl.style.width = avail + "px";
+    boardEl.style.maxWidth = avail + "px";
+  }
+
+  const cellEls = [];
+  for(let i=0;i<CELLS;i++){
+    const c = document.createElement("div");
+    c.className="cell"; c.dataset.i=i;
+    boardEl.appendChild(c);
+    cellEls.push(c);
+  }
+
+  function tileEmoji(item){
+    if(item.gen!=null) return GENERATORS[item.gen].icon;
+    return CHAINS[item.chain].emoji[item.lvl];
+  }
+  function isMax(item){ return item.gen==null && item.lvl === CHAINS[item.chain].emoji.length-1; }
+
+  function renderBoard(){
+    for(let i=0;i<CELLS;i++){
+      const cell = cellEls[i];
+      const item = state.cells[i];
+      cell.innerHTML="";
+      cell.classList.remove("drop","merge-ok");
+      if(!item) continue;
+      const t = document.createElement("div");
+      t.className = "tile" + (item.gen!=null?" gen":"");
+      t.dataset.i = i;
+      t.textContent = tileEmoji(item);
+      if(item.gen==null){
+        const l = document.createElement("div"); l.className="lvl"; l.textContent = item.lvl+1; t.appendChild(l);
+        if(isMax(item)){ const m=document.createElement("div"); m.className="max"; m.textContent="MAX"; t.appendChild(m); }
+      }
+      cell.appendChild(t);
+    }
+  }
+
+  function renderOrders(){
+    ordersEl.innerHTML="";
+    state.orders.forEach((o, oi)=>{
+      const counts = boardCounts();
+      const div = document.createElement("div"); div.className="order";
+      const need = {};
+      o.items.forEach(it=>{ const k=it.chain+":"+it.lvl; need[k]=(need[k]||0)+1; });
+      let ready = true;
+      const itemsWrap = document.createElement("div"); itemsWrap.className="items";
+      // group display
+      Object.keys(need).forEach(k=>{
+        const [chain,lvl] = k.split(":");
+        const req = document.createElement("div"); req.className="req";
+        req.textContent = CHAINS[chain].emoji[+lvl];
+        const have = counts[k]||0;
+        if(have >= need[k]) req.classList.add("have"); else ready=false;
+        if(need[k]>1){ const mini=document.createElement("div"); mini.className="mini"; mini.textContent="x"+need[k]; req.appendChild(mini); }
+        itemsWrap.appendChild(req);
+      });
+      div.innerHTML = `<div class="who">${o.who} wants:</div>`;
+      div.appendChild(itemsWrap);
+      const rw = document.createElement("div"); rw.className="reward"; rw.textContent = "🪙 "+o.reward;
+      div.appendChild(rw);
+      const btn = document.createElement("button");
+      btn.className="deliver"+(ready?" ready":""); btn.textContent = ready?"Deliver ✓":"Need items";
+      btn.onclick = ()=> deliver(oi);
+      div.appendChild(btn);
+      ordersEl.appendChild(div);
+    });
+  }
+
+  function boardCounts(){
+    const c={};
+    state.cells.forEach(it=>{ if(it && it.gen==null){ const k=it.chain+":"+it.lvl; c[k]=(c[k]||0)+1; } });
+    return c;
+  }
+
+  function deliver(oi){
+    const o = state.orders[oi];
+    const counts = boardCounts();
+    const need = {};
+    o.items.forEach(it=>{ const k=it.chain+":"+it.lvl; need[k]=(need[k]||0)+1; });
+    for(const k in need){ if((counts[k]||0) < need[k]){ toast("Not enough items yet"); return; } }
+    // consume
+    for(const k in need){
+      let toRemove = need[k];
+      const [chain,lvl] = k.split(":");
+      for(let i=0;i<CELLS && toRemove>0;i++){
+        const it = state.cells[i];
+        if(it && it.gen==null && it.chain===chain && it.lvl===+lvl){ state.cells[i]=null; toRemove--; }
+      }
+    }
+    state.coins += o.reward;
+    state.level = 1 + Math.floor(state.coins/300);
+    spark(ordersEl, "🪙");
+    toast("+"+o.reward+" coins!");
+    state.orders[oi] = makeOrder(state.level);
+    renderAll(); save();
+  }
+
+  // ---- Generator tap ----
+  function tapGenerator(i){
+    const item = state.cells[i];
+    if(!item || item.gen==null) return;
+    const empties = [];
+    for(let j=0;j<CELLS;j++) if(!state.cells[j]) empties.push(j);
+    if(empties.length===0){ toast("Board is full — merge or deliver first"); return; }
+    // prefer a nearby empty cell
+    empties.sort((a,b)=> dist(i,a)-dist(i,b));
+    const target = empties[Math.floor(Math.random()*Math.min(4, empties.length))];
+    const chains = GENERATORS[item.gen].chains;
+    const chain = chains[Math.floor(Math.random()*chains.length)];
+    state.cells[target] = { chain, lvl:0 };
+    const tile = cellEls[target].querySelector(".tile");
+    renderBoard();
+    const nt = cellEls[target].querySelector(".tile");
+    if(nt) nt.classList.add("pop");
+    renderOrders(); save();
+  }
+  function dist(a,b){ const ax=a%COLS, ay=(a/COLS)|0, bx=b%COLS, by=(b/COLS)|0; return Math.abs(ax-bx)+Math.abs(ay-by); }
+
+  // ---- Merge / move via pointer drag ----
+  const ghost = document.getElementById("drag-ghost");
+  let drag = null; // {from, moved}
+
+  boardEl.addEventListener("pointerdown", e=>{
+    const tile = e.target.closest(".tile");
+    if(!tile) return;
+    const from = +tile.dataset.i;
+    const item = state.cells[from];
+    if(!item) return;
+    drag = { from, item, moved:false, startX:e.clientX, startY:e.clientY, tileEl:tile };
+    boardEl.setPointerCapture(e.pointerId);
+  });
+
+  boardEl.addEventListener("pointermove", e=>{
+    if(!drag) return;
+    const dx = e.clientX-drag.startX, dy = e.clientY-drag.startY;
+    if(!drag.moved && Math.hypot(dx,dy) < 8) return;
+    if(!drag.moved){
+      // generators are tap-only, not draggable
+      if(drag.item.gen!=null){ drag=null; return; }
+      drag.moved = true;
+      drag.tileEl.classList.add("dragging");
+      ghost.textContent = tileEmoji(drag.item);
+      ghost.style.display="flex";
+    }
+    ghost.style.left = e.clientX+"px";
+    ghost.style.top  = e.clientY+"px";
+    // highlight target
+    const over = cellFromPoint(e.clientX,e.clientY);
+    cellEls.forEach(c=>c.classList.remove("drop","merge-ok"));
+    if(over!=null && over!==drag.from){
+      const dest = state.cells[over];
+      if(!dest) cellEls[over].classList.add("drop");
+      else if(dest.gen==null && dest.chain===drag.item.chain && dest.lvl===drag.item.lvl && !isMax(drag.item))
+        cellEls[over].classList.add("merge-ok");
+      else if(!dest.gen && dest.gen!==0) cellEls[over].classList.add("drop");
+    }
+  });
+
+  boardEl.addEventListener("pointerup", e=>{
+    if(!drag) return;
+    const wasMoved = drag.moved;
+    const from = drag.from;
+    ghost.style.display="none";
+    cellEls.forEach(c=>c.classList.remove("drop","merge-ok"));
+    if(drag.tileEl) drag.tileEl.classList.remove("dragging");
+
+    if(!wasMoved){
+      // treat as tap
+      if(drag.item.gen!=null) tapGenerator(from);
+      drag=null; return;
+    }
+    const over = cellFromPoint(e.clientX,e.clientY);
+    if(over==null || over===from){ drag=null; return; }
+    const src = state.cells[from], dest = state.cells[over];
+    if(!dest){
+      // move
+      state.cells[over]=src; state.cells[from]=null;
+    } else if(dest.gen==null && src.gen==null && dest.chain===src.chain && dest.lvl===src.lvl && !isMax(src)){
+      // merge!
+      state.cells[over] = { chain:src.chain, lvl:src.lvl+1 };
+      state.cells[from] = null;
+      renderBoard();
+      const nt = cellEls[over].querySelector(".tile");
+      if(nt) nt.classList.add("pop");
+      spark(cellEls[over], "✨");
+      const newItem = state.cells[over];
+      if(isMax(newItem)) toast("MAX "+CHAINS[newItem.chain].name+"! ⭐");
+      drag=null; renderOrders(); save(); return;
+    } else if(dest.gen!=null){
+      // dropped on a generator — do nothing (can't stack)
+      drag=null; return;
+    } else {
+      // swap non-mergeable items
+      state.cells[over]=src; state.cells[from]=dest;
+    }
+    drag=null; renderAll(); save();
+  });
+
+  boardEl.addEventListener("pointercancel", ()=>{
+    if(drag && drag.tileEl) drag.tileEl.classList.remove("dragging");
+    ghost.style.display="none";
+    cellEls.forEach(c=>c.classList.remove("drop","merge-ok"));
+    drag=null;
+  });
+
+  function cellFromPoint(x,y){
+    const el = document.elementFromPoint(x,y);
+    if(!el) return null;
+    const cell = el.closest(".cell");
+    if(!cell || !boardEl.contains(cell)) return null;
+    return +cell.dataset.i;
+  }
+
+  // ---- FX ----
+  const toastEl = document.getElementById("toast");
+  let toastT;
+  function toast(msg){
+    toastEl.textContent=msg; toastEl.classList.add("show");
+    clearTimeout(toastT); toastT=setTimeout(()=>toastEl.classList.remove("show"),1400);
+  }
+  function spark(anchor, ch){
+    const r = anchor.getBoundingClientRect();
+    for(let k=0;k<5;k++){
+      const s=document.createElement("div"); s.className="spark"; s.textContent=ch;
+      s.style.left=(r.left+r.width/2+(Math.random()*40-20))+"px";
+      s.style.top=(r.top+r.height/2)+"px";
+      document.body.appendChild(s);
+      setTimeout(()=>s.remove(),700);
+    }
+  }
+
+  // ---- Buttons ----
+  document.getElementById("btn-tidy").onclick = ()=>{
+    // collect all non-generator items, pack them from top-left, keep generators in place
+    const gens = [];
+    const items = [];
+    state.cells.forEach((it,i)=>{ if(it && it.gen!=null) gens.push({i,it}); else if(it) items.push(it); });
+    // sort items by chain then level for a satisfying tidy
+    items.sort((a,b)=> a.chain<b.chain?-1:a.chain>b.chain?1:b.lvl-a.lvl);
+    const cells = new Array(CELLS).fill(null);
+    gens.forEach(g=> cells[g.i]=g.it);
+    let idx=0;
+    for(let i=0;i<CELLS && idx<items.length;i++){ if(!cells[i]){ cells[i]=items[idx++]; } }
+    state.cells=cells; renderAll(); save(); toast("Board tidied ✨");
+  };
+  document.getElementById("btn-reset").onclick = ()=>{
+    if(confirm("Start a brand new game? Progress will be lost.")){
+      state = fresh(); renderAll(); save();
+    }
+  };
+
+  // ---- Refresh coins/level readout ----
+  function renderStats(){
+    document.getElementById("coins").textContent = state.coins;
+    document.getElementById("level").textContent = state.level;
+  }
+  function renderAll(){ renderStats(); renderBoard(); renderOrders(); }
+
+  window.addEventListener("resize", sizeBoard);
+  sizeBoard();
+  renderAll();
+  save();
+})();
+</script>
+</body>
+</html>
